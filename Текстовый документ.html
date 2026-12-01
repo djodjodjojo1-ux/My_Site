@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Билетики</title>
+<style>
+  :root {
+    --s: min(22vw, 32vh);
+    --gap: min(4vw, 4vh);
+    --glow: #1fa84f;
+    --glow2: #8dffb4;
+    --paper: #f7f1e3;
+  }
+  @property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #0d0f12;
+    font-family: system-ui, Arial, sans-serif;
+  }
+  #grid {
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, var(--s));
+    grid-auto-rows: var(--s);
+    gap: var(--gap);
+    justify-content: center;
+    align-content: center;
+  }
+  .tile {
+    position: relative;
+    width: var(--s); height: var(--s);
+    border-radius: 9%;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    will-change: transform;
+  }
+  .tile::before, .tile::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 3px;
+    background: conic-gradient(from var(--a),
+      transparent 0 55%, var(--glow) 75%, var(--glow2) 90%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity .35s ease;
+    animation: spin 2.2s linear infinite;
+    pointer-events: none;
+  }
+  .tile::after { filter: blur(7px); }
+  .tile.lit::before, .tile.lit::after { opacity: 1; }
+  @keyframes spin { to { --a: 360deg; } }
+
+  /* ЛЕВАЯ ПАНЕЛЬ */
+  #sidebar {
+    position: fixed;
+    left: 20px;
+    top: 50%;
+    transform: translate(-14px, -50%);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 14px;
+    border-radius: 30px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 10;
+    transition: transform .45s cubic-bezier(.22,.8,.3,1);
+  }
+  #sidebar:hover { transform: translate(10px, -50%); }
+  .dot {
+    --c: #fff;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: color-mix(in srgb, var(--c) 28%, transparent);
+    border: 1.5px solid var(--c);
+    transition: transform .3s ease, background .3s ease;
+    text-decoration: none;
+  }
+  .dot svg { width: 28px; height: 28px; transition: transform .3s ease; }
+  .dot:hover {
+    transform: translateY(-7px);
+    background: color-mix(in srgb, var(--c) 55%, transparent);
+    animation: pulse 1.2s ease-out infinite;
+  }
+  .dot:hover svg { animation: beat 1.2s ease-in-out infinite; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 70%, transparent); }
+    100% { box-shadow: 0 0 0 16px transparent; }
+  }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.15); }
+  }
+  .telegram { --c: #2aabee; }
+  .viber    { --c: #7360f2; }
+  .whatsapp { --c: #25d366; }
+
+  /* БИЛЕТИКИ */
+  #tickets {
+    position: fixed;
+    right: 26px;
+    bottom: 26px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    perspective: 1000px;
+  }
+  #openBtn {
+    border: none;
+    cursor: pointer;
+    padding: 14px 20px;
+    border-radius: 14px 14px 0 0;
+    background: var(--paper);
+    color: #222;
+    font-weight: 700;
+    font-size: 15px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.4);
+    transition: transform .3s ease;
+  }
+  #openBtn:hover { transform: translateY(-6px); }
+
+  .stack { display: flex; flex-direction: column-reverse; gap: 10px; }
+  .ticket {
+    position: relative;
+    width: 230px;
+    height: 92px;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transform: translateY(140%) rotateX(70deg) scale(.8);
+    opacity: 0;
+    transition: transform .7s cubic-bezier(.22,.8,.3,1), opacity .4s ease;
+    pointer-events: none;
+  }
+  .tickets-open .ticket {
+    transform: translateY(0) rotateX(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .ticket:nth-child(1) { transition-delay: 0s; }
+  .ticket:nth-child(2) { transition-delay: .12s; }
+  .ticket:nth-child(3) { transition-delay: .24s; }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 20px;
+    color: #222;
+    background:
+      radial-gradient(circle at 0 50%, transparent 9px, var(--paper) 10px),
+      radial-gradient(circle at 100% 50%, transparent 9px, var(--paper) 10px),
+      var(--paper);
+    box-shadow: 0 8px 20px rgba(0,0,0,.35);
+  }
+  .back {
+    transform: rotateY(180deg);
+    color: #fff;
+    font-size: 26px;
+    background:
+      radial-gradient(circle at 0 50%, transparent 9px, #1fa84f 10px),
+      radial-gradient(circle at 100% 50%, transparent 9px, #1fa84f 10px),
+      #1fa84f;
+  }
+  .ticket.flipped { transform: translateY(0) rotateY(180deg) scale(1); }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <a class="dot telegram" href="#" title="Telegram" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="#fff"><path d="M21.5 3.5 2.8 10.7c-.9.4-.9 1.2-.2 1.4l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.6 3.4c.8.5 1.5.2 1.7-.8l3-14.6c.3-1.2-.4-1.8-1.5-1.3Z"/></svg>
+  </a>
+  <a class="dot viber" href="#" title="Viber" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3C7 3 4 5.5 4 10c0 2.5 1 4.3 2.5 5.5V20l3.2-2.2c.7.1 1.5.2 2.3.2 5 0 8-2.5 8-7s-3-8-8-8Z"/><path fill="#fff" stroke="none" d="M9 7.8c0 3.4 2.8 6.2 6.2 6.2l1-1.4-1.9-1-1 .8c-1-.4-1.9-1.3-2.3-2.3l.8-1-1-1.9L9 7.8Z"/></svg>
+  </a>
+  <a class="dot whatsapp" href="#" title="WhatsApp" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/><path fill="#fff" stroke="none" d="M9 8c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2L9 8Z"/></svg>
+  </a>
+</div>
+
+<div id="grid"></div>
+
+<div id="tickets">
+  <div class="stack">
+    <div class="ticket"><div class="face front">Нажми на меня</div><div class="face back"></div></div>
+    <div class="ticket"><div class="face front">Нажми на меня</div><div class="face back"></div></div>
+    <div class="ticket"><div class="face front">Нажми на меня</div><div class="face back"></div></div>
+  </div>
+  <button id="openBtn" type="button">Нажмите на меня</button>
+</div>
+
+<script>
+  const root = document.getElementById('tickets');
+  const openBtn = document.getElementById('openBtn');
+  const tickets = [...document.querySelectorAll('.ticket')];
+  const prizes = ['5%', '10%', '15%'];
+  let opened = false;
+
+  openBtn.addEventListener('click', () => {
+    opened = !opened;
+    root.classList.toggle('tickets-open', opened);
+    if (opened) {
+      const shuffled = prizes.sort(() => Math.random() - 0.5);
+      tickets.forEach((t, i) => {
+        t.classList.remove('flipped');
+        t.querySelector('.back').textContent = `Скидка ${shuffled[i]}`;
+      });
+      openBtn.textContent = 'Свернуть';
+    } else {
+      openBtn.textContent = 'Нажмите на меня';
+    }
+  });
+
+  tickets.forEach((t) => {
+    t.addEventListener('click', () => {
+      if (!opened) return;
+      t.classList.toggle('flipped');
+    });
+  });
+
+  // квадраты
+  const grid = document.getElementById('grid');
+  const tiles = [];
+  for (let i = 0; i < 6; i++) {
+    const el = document.createElement('div');
+    el.className = 'tile';
+    grid.appendChild(el);
+    tiles.push({ el, ox: 0, oy: 0, vx: 0, vy: 0 });
+  }
+  const PUSH = 2600, SPRING = 55, DAMP = 9, MAX_SHIFT = 0.16;
+  let mx = -9999, my = -9999;
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; }
+  });
+  document.addEventListener('mouseleave', () => { mx = my = -9999; });
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.04);
+    last = now;
+    for (const t of tiles) {
+      const r = t.el.getBoundingClientRect();
+      const size = r.width;
+      const cx = r.left + size / 2, cy = r.top + size / 2;
+      const R = size * 0.95;
+      let dx = cx - mx, dy = cy - my, d = Math.hypot(dx, dy);
+      let ax = -SPRING * t.ox - DAMP * t.vx;
+      let ay = -SPRING * t.oy - DAMP * t.vy;
+      if (d < R) {
+        if (d < 1) { dx = 1; dy = 0; d = 1; }
+        const p = PUSH * (1 - d / R);
+        ax += (dx / d) * p;
+        ay += (dy / d) * p;
+      }
+      t.vx += ax * dt; t.vy += ay * dt;
+      t.ox += t.vx * dt; t.oy += t.vy * dt;
+      const max = size * MAX_SHIFT;
+      const m = Math.hypot(t.ox, t.oy);
+      if (m > max) { t.ox *= max / m; t.oy *= max / m; }
+      t.el.style.transform = `translate(${t.ox}px, ${t.oy}px)`;
+      t.el.classList.toggle('lit', d < size * 0.62);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
